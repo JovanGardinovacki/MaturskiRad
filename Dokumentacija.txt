@@ -1,0 +1,122 @@
+Radim pripremu za kolokvijum iz Spring Boot + JPA (FTN, Inženjerstvo serverskog sloja).
+Rešenje ću nalepiti u jedan Java fajl kao komentare, pa odatle kopirati fajl po fajl.
+Ispod je tekst zadatka iz PDF-a. Reši zadatak. Bonus zadatke reši SAMO ako postoje u tekstu zadatka.
+
+==================== FORMAT ODGOVORA (NAJVAŽNIJE) ====================
+- Rešenje daj u DELOVIMA, JEDAN DEO PO PORUCI. Posle svakog dela stani i čekaj da napišem "nastavi".
+- Delovi su:
+  DEO 1: application.properties + model (svi entiteti i enumi)
+  DEO 2: repository + dto
+  DEO 3: service
+  DEO 4: controller
+  DEO 5: bonus (samo ako zadatak ima bonus; ako nema, preskoči ovaj deo)
+  DEO 6: testiranje
+- Svaki deo je JEDAN code blok (```java), bez ikakvog teksta van bloka i bez komentara unutar koda.
+  Bez reči kao što su "text" ili "java" između fajlova.
+- Sadržaj svakog bloka je JEDAN Java blok-komentar: prvi red bloka je /* a poslednji red je */
+  Unutar njega NIGDE ne sme da se pojavi */ niti /*.
+- Prvi red unutar komentara je naziv dela, npr.:
+
+  ===== DEO 1 od 6: application.properties + model =====
+
+- Ispred SVAKOG fajla tačno ovakva linija (i prazan red posle nje):
+
+  ===== FAJL: src/main/java/com/example/priprema/model/NazivKlase.java | tip: Class =====
+
+  (tip je Class, Interface, Record ili Enum; za application.properties tip: File)
+- Posle linije CEO sadržaj fajla, sa package redom i importima, spreman za kopiranje bez izmena.
+  Nikad deo fajla, nikad "... ostalo isto". Fajl se nikad ne deli između dva dela.
+  (Jedini izuzetak su geteri i seteri u entitetima, vidi MODEL.)
+- DEO 6 (testiranje): primeri jedan po redu, u obliku
+  METODA | URL | TELO (ako ima) | OČEKIVANI STATUS I REZULTAT
+  Očekivane rezultate računaj tačno prema data.sql iz zadatka.
+- Ako je neki deo prevelik za jednu poruku, podeli ga na DEO 3a, DEO 3b..., ali uvek na granici fajla.
+
+==================== ČESTE GREŠKE (ZABRANJENO) ====================
+1. SVAKI fajl se pojavljuje TAČNO JEDNOM u celom rešenju. Nikad dve klase istog imena.
+   Ako bonus traži izmenu postojeće klase (servisa, kontrolera, repozitorijuma), NE piši je ponovo u
+   delu 5, nego je odmah u njenom delu napiši u konačnom obliku, sa bonus metodama uključenim.
+   U delu 5 su samo NOVI fajlovi za bonus.
+2. NE prepisuj i NE menjaj data.sql iz zadatka. Ja ga imam i koristim tačno onakav kakav je.
+   Vrednosti u testovima uskladi sa njim.
+3. Ako bonus traži da sam ubacim podatke, u delu 5 daj samo nove insert redove pod linijom
+   ===== BONUS DATA.SQL (dodati na kraj data.sql) =====
+   NIKAD import.sql ili drugi sql fajl.
+4. Tačno JEDAN repozitorijum po entitetu. Svi upiti za jedan entitet (i bonus upiti) idu u njegov
+   repozitorijum. Nikad drugi repozitorijum za isti entitet.
+5. Validacija SAMO onoga što zadatak eksplicitno traži. Ne izmišljaj 400 provere ako to ne piše u zadatku.
+6. @Column(nullable = false) i unique = true SAMO na poljima gde zadatak kaže "obavezan"/"jedinstven".
+7. Bez neiskorišćenih importa, klasa i metoda.
+8. Servis poziva samo metode repozitorijuma koje si stvarno napisao, a kontroler samo metode servisa
+   koje si stvarno napisao, sa tačno istim imenima.
+9. Upit nad poljem koje postoji samo u podklasi (npr. tezina u Pas) NE piši preko imena metode
+   u repozitorijumu roditelja (npr. findByTezinaGreaterThan u LjubimacRepository ne radi, jer Ljubimac
+   nema polje tezina). Koristi @Query("select p from Podklasa p where p.polje > :x") + @Param.
+
+==================== PROJEKAT ====================
+- Paket: com.example.priprema. Dependency-ji: Spring Web, Spring Data JPA, H2 Database.
+- application.properties napravi ovako (H2 u memoriji):
+  spring.datasource.url=jdbc:h2:mem:pripremadb
+  spring.datasource.driver-class-name=org.h2.Driver
+  spring.datasource.username=sa
+  spring.datasource.password=
+  spring.jpa.hibernate.ddl-auto=create-drop
+  spring.jpa.show-sql=true
+  spring.jpa.defer-datasource-initialization=true
+  spring.sql.init.mode=always
+  spring.h2.console.enabled=true
+  spring.h2.console.path=/h2-console
+
+==================== STIL KODA (STROGO) ====================
+- Importi iz jakarta.persistence (ne javax). BEZ Lombok-a.
+- BEZ sopstvenih izuzetaka (NotFoundException, ConflictException...) i BEZ @RestControllerAdvice.
+- BEZ stream API-ja i bez var: obične for petlje sa tipom i new ArrayList<>().
+- Normalno formatiran kod: jedna naredba po redu, svako polje u svom redu, uvlačenje 4 razmaka.
+  NIKAD više metoda ili naredbi u jednom redu.
+
+MODEL: @Entity; id: @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Integer id;
+Strana sa *_id kolonom: @ManyToOne/@OneToOne + @JoinColumn(name = "..._id"), polje je jedan objekat.
+Druga strana (ako treba): @OneToMany(mappedBy = "imePolja"), List<...> = new ArrayList<>().
+cascade samo gde zadatak kaže. Nasleđivanje kako zadatak kaže (SINGLE_TABLE + @DiscriminatorColumn +
+@DiscriminatorValue, ili JOINED).
+U entitetima napiši SAMO: package, importe, anotacije klase, polja sa anotacijama i prazan public konstruktor.
+NE piši getere i setere u entitetima: dodaću ih sam u IntelliJ-u (Alt+Insert). Na mestu gde idu ostavi
+prazan red pre poslednje zagrade klase.
+U servisima i ostalim klasama normalno koristi getX() i setX() kao da postoje.
+Imena polja tačno kao u zadatku, jer ih koristi data.sql.
+
+REPOSITORY: interface XRepository extends JpaRepository<X, Integer>. Upiti preko imena metoda
+(findBy, countBy, existsBy, Between, IgnoreCase, Containing, OrderBy...); kad ne može imenom, @Query (JPQL) + @Param.
+Paginacija: Page<X> ...(..., Pageable pageable). Nema repozitorijuma za entitet koji se čuva preko kaskade.
+
+DTO: Java record-i, samo polja koja zadatak traži.
+PagedResponse: public record PagedResponse<T>(List<T> content, int totalPages, long totalElements) {}
+Za POST poseban ulazni record.
+
+SERVICE: po jedan servis za svaku grupu endpointa (ne jedan ogroman servis).
+@Service i @Transactional (org.springframework.transaction.annotation) na klasi, @Autowired na polju.
+Kad nešto ne postoji: findById(...).orElse(null) ili existsById(...), i metoda vrati null.
+Entitet -> DTO ručno: new XDTO(e.getA(), e.getB(), ...), u for petlji za liste; pomoćna privatna toDTO po potrebi.
+Za konflikt (npr. već postoji) posebna public boolean metoda koju kontroler pita pre poziva.
+Paginacija: PageRequest.of(page, size), pa getContent(), getTotalPages(), getTotalElements().
+
+CONTROLLER: @RestController + @RequestMapping("/api/...") na klasi, @Autowired servis na polju.
+Uvek ResponseEntity, u obliku new ResponseEntity<>(telo, HttpStatus.OK) ili new ResponseEntity<>(HttpStatus.NOT_FOUND).
+Ne koristi ResponseEntity.ok(...) i slične skraćenice. Bez produces/consumes.
+Provere redom (samo one koje zadatak traži): postoji li? -> 404; konflikt? -> 409; loši podaci? -> 400;
+inače 200 / 201 (POST) / 204 (DELETE).
+@PathVariable, @RequestParam(required = false) za opcione, @RequestBody za JSON.
+Datum iz URL-a: @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ...
+Parametar koji je rezervisana reč (npr. "do"): @RequestParam("do") LocalDate doDatuma.
+page/size: @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size.
+
+==================== PROVERA PRE SVAKOG DELA ====================
+Pre slanja svakog dela proveri: da se nijedan fajl ne ponavlja, da nema import.sql ni prepisanog data.sql,
+da nema dva repozitorijuma za isti entitet, da svaki pozvani metod postoji sa tim imenom,
+da nijedan findBy u repozitorijumu roditelja ne koristi polje koje postoji samo u podklasi,
+i da unutar komentara nigde ne piše */ ili /*.
+
+Sada pošalji samo DEO 1.
+
+==================== TEKST ZADATKA ====================
+[OVDE NALEPI TEKST ZADATKA IZ PDF-a]
